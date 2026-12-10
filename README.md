@@ -1,15 +1,15 @@
 # Advanced Code Editor
 
+[![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Userscript](https://img.shields.io/badge/userscript-Tampermonkey-2C7A3F?logo=tampermonkey&logoColor=white)](https://tampermonkey.net/)
+[![Userscript](https://img.shields.io/badge/userscript-Naumen-ff6720?logo=tampermonkey&logoColor=white)](https://naumen.ru/)
+
 > Редактор скриптов с подсветкой Java/Groovy, поиском, миникартой, сворачиванием блоков и статус-баром — для администратора NSMP.
 
 <p align="center">
   <img src="docs/logo.svg" alt="Script Editor" width="512" height="512">
 </p>
-
-[![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Userscript](https://img.shields.io/badge/userscript-Tampermonkey-2C7A3F?logo=tampermonkey&logoColor=white)](https://tampermonkey.net/)
-[![Userscript](https://img.shields.io/badge/userscript-Naumen-ff6720?logo=tampermonkey&logoColor=white)](https://naumen.ru/)
 
 ## 📋 Что это
 
