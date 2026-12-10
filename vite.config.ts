@@ -1,33 +1,24 @@
 import { defineConfig } from 'vite';
-
-const banner = `// ==UserScript==
-// @name         Script Editor
-// @namespace    https://github.com/ErilovNikita
-// @version      1.0.0
-// @description  Редактор скриптов с подсветкой, поиском, миникартой и сворачиванием блоков.
-// @author       ErilovNikita
-// @match        *://*/sd/admin*
-// @run-at       document-idle
-// @grant        none
-// @noframes
-// ==/UserScript==
-`;
+import monkey from 'vite-plugin-monkey';
 
 export default defineConfig({
-  build: {
-    target: 'es2020',
-    minify: false,
-    sourcemap: false,
-    lib: {
+  plugins: [
+    monkey({
       entry: 'src/main.ts',
-      name: 'AdvancedCodeEditorBundle',
-      formats: ['iife'],
-      fileName: () => 'AdvancedCodeEditor.build.js',
-    },
-    rollupOptions: {
-      output: {
-        banner,
+      userscript: {
+        name: 'Advanced Code Editor',
+        namespace: 'https://github.com/ErilovNikita',
+        version: '1.0.0',
+        description: 'Продвинутый редактор кода в NSMP',
+        author: 'ErilovNikita',
+        match: ['*://*/sd/admin*'],
+        'run-at': 'document-idle',
+        grant: 'none',
+        noframes: true,
       },
-    },
-  },
+      build: {
+        fileName: 'advanced-code-editor.build.js',
+      },
+    }),
+  ],
 });
