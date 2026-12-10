@@ -1,5 +1,6 @@
-import { defineConfig } from 'vite';
-import monkey from 'vite-plugin-monkey';
+import { defineConfig } from 'vite'
+import monkey from 'vite-plugin-monkey'
+import pkg from './package.json'
 
 export default defineConfig({
   plugins: [
@@ -8,7 +9,7 @@ export default defineConfig({
       userscript: {
         name: 'Advanced Code Editor',
         namespace: 'https://github.com/ErilovNikita',
-        version: '1.0.0',
+        version: pkg.version,
         description: 'Продвинутый редактор кода в NSMP',
         author: 'ErilovNikita',
         match: ['*://*/sd/admin*'],
@@ -21,4 +22,4 @@ export default defineConfig({
       },
     }),
   ],
-});
+})
