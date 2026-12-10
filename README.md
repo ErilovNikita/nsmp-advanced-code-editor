@@ -3,12 +3,19 @@
 [![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Userscript](https://img.shields.io/badge/userscript-Tampermonkey-2C7A3F?logo=tampermonkey&logoColor=white)](https://tampermonkey.net/)
+[![Userscript](https://img.shields.io/badge/userscript-Violentmonkey-5A4FCF?logo=tampermonkey&logoColor=white)](https://violentmonkey.github.io)
 [![Userscript](https://img.shields.io/badge/userscript-Naumen-ff6720?logo=tampermonkey&logoColor=white)](https://naumen.ru/)
 
 > Редактор скриптов с подсветкой Java/Groovy, поиском, миникартой, сворачиванием блоков и статус-баром — для администратора NSMP.
 
 <p align="center">
   <img src="docs/logo.svg" alt="Script Editor" width="512" height="512">
+</p>
+
+<p align="center">
+  <a href="https://github.com/ErilovNikita/nsmp-advanced-code-editor/raw/main/install.user.js">
+    <img src="https://img.shields.io/badge/Tampermonkey-Установить-blue?style=for-the-badge&logo=tampermonkey" alt="Установить в Tampermonkey">
+  </a>
 </p>
 
 ## 📋 Что это
@@ -52,7 +59,7 @@
    npm run preview
    ```
 
-На выходе: dist/AdvancedCodeEditor.build.v<version>.js — это валидный userscript.
+На выходе: dist/AdvancedCodeEditor.build.v<version>.user.js — это валидный userscript.
 
 Откройте менеджер userscript'ов → Create new script → вставьте содержимое файла → сохраните.<br>
 Либо перетащите .js-файл в окно Tampermonkey — он предложит установку.<br>
@@ -68,7 +75,7 @@
     ```
 
     На выходе:<br>
-    `dist/AdvancedCodeEditor.build.v<version>.js` — без подписи (не трогается);<br>
+    `dist/AdvancedCodeEditor.build.v<version>.user.js` — без подписи (не трогается);<br>
     `dist/AdvancedCodeEditor.build.v<version>.signed.user.js `— с подписью, именно этот файл загружается в инсталляцию.<br>
     Установите подписанный файл через интерфейс инсталляции (раздел кастомизаций / загрузки скриптов — зависит от версии Naumen).<br>
     🔑 Для подписи нужен приватный ключ. Для устанвки в инстяляцию - обращайтесь в поддержку Naumen.

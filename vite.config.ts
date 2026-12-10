@@ -17,6 +17,8 @@ export default defineConfig({
         'run-at': 'document-idle',
         grant: 'none',
         noframes: true,
+        updateURL: "https://raw.githubusercontent.com/ErilovNikita/nsmp-advanced-code-editor/main/install.user.js",
+        downloadURL: "https://raw.githubusercontent.com/ErilovNikita/nsmp-advanced-code-editor/main/install.user.js",
       },
       build: {
         fileName: BUNDLE_NAME,
