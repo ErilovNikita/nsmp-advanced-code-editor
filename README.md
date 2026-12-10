@@ -29,7 +29,13 @@
     <img src="docs/console.png" alt="Admin Console" width="80%">
 </p>
 
-<p align="center">Консоль администратора</p>
+<p align="center">*Консоль администратора*</p>
+
+<p align="center">
+    <img src="docs/modal.png" alt="Admin Console" width="80%">
+</p>
+
+<p align="center">Модальное окно реадактирования ДПС</p>
 
 ## 🚀 Установка
 
