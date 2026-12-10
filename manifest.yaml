@@ -1,0 +1,43 @@
+schemaVersion: 1
+
+id: nsmp-advanced-code-editor
+type: customization
+name: Advanced Code Editor
+
+supportedVersions: 
+  - 4.18
+  - 4.19
+  - 4.20
+  - 4.21
+
+summary: Продвинутый редактор скриптов для страниц администратора NSMP с подсветкой Java, поиском, миникартой и сворачиванием блоков.
+description: >-
+  Userscript-кастомизация, которая превращает стандартный CodeMirror на страницах
+  `*/sd/admin*` в полноценный редактор кода. Подсвечивает Java и Javadoc, добавляет
+  поиск по коду с подсветкой всех совпадений, миникарту с навигацией и собственный
+  gutter для сворачивания блоков — без аддонов CodeMirror. Не трогает обработчики
+  сохранения и не заменяет документ. Безопасно снимается через
+  `window.scriptEditor.destroy()`.
+
+author: ErilovNikita
+repository: https://github.com/ErilovNikita/nsmp-advanced-code-editor
+docs: https://github.com/ErilovNikita/nsmp-advanced-code-editor/blob/main/README.md
+license: MIT
+
+tags:
+  - automation
+  - interface
+
+
+features:
+  - Подсветка Java и Javadoc с fallback-токенайзером
+  - Поиск по коду с навигацией и подсветкой всех совпадений
+  - Миникарта с кликом, drag и управлением с клавиатуры
+  - Сворачивание блоков `{ }` собственным gutter без аддонов
+  - Комментарии `Ctrl+/` / `Cmd+/` с поддержкой мультивыделения
+  - Статус-бар с позицией курсора и количеством строк
+  - Безопасное снятие через `window.scriptEditor.destroy()`
+
+installation:
+  mode: auto
+  url: https://github.com/ErilovNikita/nsmp-advanced-code-editor/raw/main/install.user.js
