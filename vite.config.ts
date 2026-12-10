@@ -1,5 +1,4 @@
 import { defineConfig } from 'vite';
-import { readFileSync } from 'node:fs';
 
 const banner = `// ==UserScript==
 // @name         Script Editor
@@ -28,8 +27,6 @@ export default defineConfig({
     rollupOptions: {
       output: {
         banner,
-        // Никаких экспортов наружу — только side-effect
-        footer: '',
       },
     },
   },
