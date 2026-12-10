@@ -5,8 +5,10 @@
   "version": "1.0.1",
   "description": "",
   "scripts": {
-    "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "preview": "tsc --noEmit && vite build",
+    "sign": "tsx scripts/sign.ts",
+    "build": "npm run preview && npm run sign"
   },
   "keywords": [
     "nsmp",
@@ -26,8 +28,12 @@
   "author": "ErilovNikita",
   "devDependencies": {
     "@types/codemirror": "^5.60.15",
+    "tsx": "^4.23.15",
     "typescript": "^5.5.0",
     "vite": "^8.4.2",
     "vite-plugin-monkey": "^8.1.1"
+  },
+  "dependencies": {
+    "@types/node": "^26.6.12"
   }
 }

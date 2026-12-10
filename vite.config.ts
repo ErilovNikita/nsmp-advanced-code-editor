@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import monkey from 'vite-plugin-monkey'
 import pkg from './package.json'
+import { BUNDLE_NAME } from './scripts/config.mjs';
 
 export default defineConfig({
   plugins: [
@@ -18,8 +19,8 @@ export default defineConfig({
         noframes: true,
       },
       build: {
-        fileName: `AdvancedCodeEditor-v${pkg.version}.js`,
-      },
-    }),
-  ],
+        fileName: BUNDLE_NAME,
+      }
+    })
+  ]
 })

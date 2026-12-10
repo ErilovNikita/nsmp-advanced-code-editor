@@ -33,8 +33,11 @@ lerna-debug.log*
 *.local
 secrets.json
 banner.local.txt
+secrets/
+secrets/*
 examples/
 examples/*
+*.pem
 
 # Редакторы и IDE
 .vscode/*
