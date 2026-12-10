@@ -18,7 +18,7 @@ export default defineConfig({
         noframes: true,
       },
       build: {
-        fileName: 'advanced-code-editor.build.js',
+        fileName: `AdvancedCodeEditor-v${pkg.version}.js`,
       },
     }),
   ],
