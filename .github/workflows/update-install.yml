@@ -53,10 +53,12 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet -- install.user.js; then
+
+          if [ -z "$(git status --porcelain -- install.user.js)" ]; then
             echo "install.user.js не изменился — пропускаем коммит."
             exit 0
           fi
+
           git add install.user.js
           git commit -m "chore: update install.user.js (v$(node -p 'require(\"./package.json\").version'))"
           git push origin main
