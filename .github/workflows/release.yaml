@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   release:
-    name: Build and attach bundle to release
+    name: Attach install.user.js to release
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -35,10 +35,19 @@ jobs:
         run: npm ci
 
       - name: Set application version from release tag
-        run: npm version "$RELEASE_TAG" --no-git-tag-version --ignore-scripts --allow-same-version
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          npm version "$VERSION" --no-git-tag-version --ignore-scripts --allow-same-version
 
-      - name: Build application archive
-        run: npm run preview
+      - name: Rename install.user.js to versioned name
+        run: |
+          test -s install.user.js || { echo "::error::install.user.js отсутствует в коммите $RELEASE_TAG"; exit 1; }
+          version=$(node -p 'require("./package.json").version')
+          cp install.user.js "dist/AdvancedCodeEditor.build.v${version}.user.js" 2>/dev/null || {
+            mkdir -p dist
+            cp install.user.js "dist/AdvancedCodeEditor.build.v${version}.user.js"
+          }
+          echo "Готов файл: dist/AdvancedCodeEditor.build.v${version}.user.js"
 
       - name: Attach to release
         env:
@@ -46,6 +55,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           version=$(node -p 'require("./package.json").version')
-          file="dist/AdvancedCodeEditor.build.v${version}.js"
-          test -s "$file"
+          file="dist/AdvancedCodeEditor.build.v${version}.user.js"
+          test -s "$file" || { echo "::error::Не найден $file"; exit 1; }
           gh release upload "$RELEASE_TAG" "$file" --clobber
