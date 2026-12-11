@@ -1,5 +1,5 @@
 import type { Editor } from 'codemirror';
-import { homepage } from '../package.json';
+import { homepage, author } from '../package.json';
 import { PREFIX } from './constants';
 import { node } from './dom';
 import { observeLayout } from './resize';
@@ -39,7 +39,7 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
     const status = node('div', PREFIX + '-status');
     const position = node('span');
     const info = node('span');
-    const credit = node('a', PREFIX + '-credit', 'Made with ❤️ by @ErilovNikita');
+    const credit = node('a', PREFIX + '-credit', `Made with ❤️ by @${author}`);
     credit.href = homepage;
     credit.target = '_blank';
     credit.rel = 'noopener noreferrer';
