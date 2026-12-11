@@ -324,6 +324,19 @@
     min-height: 0
 }
 
+/* Keep the host's paired viewers and diff connectors at the same height. */
+.nsd-advanced-code-editor-comparison.CodeMirror {
+    --ide-minimap-width: 0px;
+    --ide-footer-height: 0px;
+    height: 100% !important;
+    min-height: 0;
+    padding: 0;
+}
+
+.nsd-advanced-code-editor-comparison .CodeMirror-lines {
+    padding: 4px 0 !important;
+}
+
 .nsd-advanced-code-editor-status {
     position: absolute;
     bottom: 0;

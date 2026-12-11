@@ -16,6 +16,9 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
 
     const editor = cm.getWrapperElement();
     if (!editor || !editor.isConnected || editor.closest('.' + PREFIX)) return;
+    // Audit records contain paired XML viewers, rather than script editors.
+    const comparison = /^#adminLogRecord:/.test(window.location?.hash ?? '') ||
+        !!editor.closest('.CodeMirror-merge, .mergely-column');
 
     const CM: CMGlobal =
         (window as unknown as { CodeMirror?: CMGlobal }).CodeMirror ||
@@ -34,6 +37,7 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
     const shell = editor;
     const originalStyle = editor.getAttribute('style');
     shell.classList.add(PREFIX);
+    if (comparison) shell.classList.add(PREFIX + '-comparison');
     shell.style.setProperty('--ide-height', Math.max(320, editor.getBoundingClientRect().height) + 'px');
 
     const status = node('div', PREFIX + '-status');
@@ -68,7 +72,7 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
         update();
     }
 
-    shell.append(status);
+    if (!comparison) shell.append(status);
 
     cm.setOption('lineNumbers', true);
     cm.setOption('theme', 'default');
@@ -115,9 +119,10 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
     const dragEvents = ['dragstart', 'dragenter', 'dragover', 'drop'] as const;
     dragEvents.forEach(name => shell.addEventListener(name, onDrag, true));
 
-    const minimap = createMinimap(cm, shell);
-    setLanguage();
-    const folding = createFolding(cm);
+    const minimap = comparison ? null : createMinimap(cm, shell);
+    if (comparison) update();
+    else setLanguage();
+    const folding = comparison ? null : createFolding(cm);
 
     cm.on('cursorActivity', update);
     cm.on('change', update);
@@ -125,7 +130,7 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
     function resizeLayout(): void {
         shell.classList.toggle(PREFIX + '-narrow', shell.getBoundingClientRect().width < 600);
         cm.refresh();
-        minimap.refresh();
+        minimap?.refresh();
     }
 
     const stopResize = observeLayout(shell, status, resizeLayout);
@@ -135,8 +140,8 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
         cleanup(): void {
             stopResize();
 
-            folding.destroy();
-            minimap.destroy();
+            folding?.destroy();
+            minimap?.destroy();
             search.destroy();
             cm.removeKeyMap(keymap);
             shell.removeEventListener('keydown', onKey, true);
@@ -146,7 +151,7 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
             cm.off('change', update);
 
             status.remove();
-            shell.classList.remove(PREFIX, PREFIX + '-narrow');
+            shell.classList.remove(PREFIX, PREFIX + '-narrow', PREFIX + '-comparison');
             if (originalStyle === null) editor.removeAttribute('style');
             else editor.setAttribute('style', originalStyle);
 

@@ -101,4 +101,20 @@ test('GWT can remove and reuse the original editor after mounting', () => {
   records.get(cm).cleanup();
   assert.deepEqual(parent.children, [wrapper]);
   assert.deepEqual(wrapper.children, [originalChild]);
+
+  // Audit comparisons must retain XML highlighting and the host's diff gutters.
+  records.delete(cm);
+  Object.assign(window, { location: { hash: '#adminLogRecord:adminLogRecord$104902' } });
+  options.set('mode', 'application/xml');
+  options.set('gutters', ['CodeMirror-linenumbers', 'diff-gutter']);
+  mount(cm, records);
+  assert.equal(wrapper.classes.has(PREFIX + '-comparison'), true);
+  assert.equal(options.get('mode'), 'application/xml');
+  assert.deepEqual(options.get('gutters'), ['CodeMirror-linenumbers', 'diff-gutter']);
+  assert.equal(wrapper.children.some(child => child.className === PREFIX + '-minimap'), false);
+  assert.equal(wrapper.children.some(child => child.className === PREFIX + '-status'), false);
+  records.get(cm).cleanup();
+  assert.equal(wrapper.classes.has(PREFIX + '-comparison'), false);
+  assert.deepEqual(wrapper.children, [originalChild]);
+  Object.assign(window, { location: { hash: '' } });
 });
