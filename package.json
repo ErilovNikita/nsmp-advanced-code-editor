@@ -6,6 +6,7 @@
   "description": "",
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
     "preview": "tsc --noEmit && vite build",
     "sign": "tsx scripts/sign.ts",
     "build": "npm run preview && npm run sign"

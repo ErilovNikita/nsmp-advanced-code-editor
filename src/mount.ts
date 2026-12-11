@@ -27,8 +27,11 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
         options[k] = cm.getOption(k);
     });
 
-    const shell = node('section', PREFIX);
-    shell.setAttribute('aria-label', 'Script Editor');
+    // GWT owns the wrapper's parent relationship and removes it on navigation.
+    // Enhance the wrapper in place so parent.removeChild(editor) remains valid.
+    const shell = editor;
+    const originalStyle = editor.getAttribute('style');
+    shell.classList.add(PREFIX);
     shell.style.setProperty('--ide-height', Math.max(320, editor.getBoundingClientRect().height) + 'px');
 
     const status = node('div', PREFIX + '-status');
@@ -63,8 +66,7 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
         update();
     }
 
-    editor.before(shell);
-    shell.append(editor, status);
+    shell.append(status);
 
     cm.setOption('lineNumbers', true);
     cm.setOption('theme', 'default');
@@ -135,8 +137,10 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
             cm.off('cursorActivity', update);
             cm.off('change', update);
 
-            if (shell.contains(editor) && shell.parentNode) shell.before(editor);
-            shell.remove();
+            status.remove();
+            shell.classList.remove(PREFIX, PREFIX + '-narrow');
+            if (originalStyle === null) editor.removeAttribute('style');
+            else editor.setAttribute('style', originalStyle);
 
             (Object.keys(options) as Array<keyof CodeMirror.EditorConfiguration>).forEach(k => {
                 cm.setOption(k, options[k] as never);

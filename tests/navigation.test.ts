@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { mount } from '../src/mount';
+import { PREFIX } from '../src/constants';
+
+// Model the DOM ownership contract used by GWT during navigation.
+class Element {
+  parentNode: Element | null = null;
+  children: Element[] = [];
+  attributes = new Map<string, string>();
+  classes = new Set<string>();
+  className = '';
+  style = { setProperty() {} };
+  classList = {
+    add: (...names: string[]) => names.forEach(name => this.classes.add(name)),
+    remove: (...names: string[]) => names.forEach(name => this.classes.delete(name)),
+    toggle() {},
+  };
+  get isConnected(): boolean { return this === root || !!this.parentNode?.isConnected; }
+  append(...nodes: Element[]) {
+    nodes.forEach(node => { node.remove(); node.parentNode = this; this.children.push(node); });
+  }
+  removeChild(node: Element) {
+    const index = this.children.indexOf(node);
+    if (index < 0) throw new DOMException('Node is not a child', 'NotFoundError');
+    this.children.splice(index, 1);
+    node.parentNode = null;
+  }
+  remove() { this.parentNode?.removeChild(this); }
+  closest() { return this.classes.has(PREFIX) ? this : null; }
+  getAttribute(name: string) { return this.attributes.get(name) ?? null; }
+  setAttribute(name: string, value: string) { this.attributes.set(name, value); }
+  removeAttribute(name: string) { this.attributes.delete(name); }
+  getBoundingClientRect() { return { height: 360, width: 800 }; }
+  addEventListener() {}
+  removeEventListener() {}
+  getContext() { return null; }
+}
+const root = new Element();
+Object.assign(globalThis, {
+  document: { createElement: () => new Element() },
+  window: { addEventListener() {}, removeEventListener() {} },
+  requestAnimationFrame: () => 1,
+  cancelAnimationFrame() {},
+});
+
+test('GWT can remove and reuse the original editor after mounting', () => {
+  const parent = new Element();
+  const wrapper = new Element();
+  const originalChild = new Element();
+  root.append(parent);
+  parent.append(wrapper);
+  wrapper.append(originalChild);
+  wrapper.setAttribute('style', 'height: 360px');
+  const options = new Map<string, unknown>([['theme', 'original'], ['lineNumbers', false]]);
+  const cm = {
+    getWrapperElement: () => wrapper,
+    getOption: (name: string) => options.get(name),
+    setOption: (name: string, value: unknown) => options.set(name, value),
+    getCursor: () => ({ line: 0, ch: 0 }), lineCount: () => 0,
+    firstLine: () => 0, lastLine: () => -1,
+    on() {}, off() {}, addKeyMap() {}, removeKeyMap() {}, refresh() {}, clearGutter() {},
+    operation: (action: () => void) => action(),
+  } as unknown as Parameters<typeof mount>[0];
+  const records = new Map();
+  mount(cm, records);
+  assert.equal(wrapper.parentNode, parent);
+  assert.deepEqual(parent.children, [wrapper]);
+  assert.doesNotThrow(() => parent.removeChild(wrapper));
+  records.get(cm).cleanup();
+  records.delete(cm);
+  assert.deepEqual(wrapper.children, [originalChild]);
+  assert.equal(wrapper.getAttribute('style'), 'height: 360px');
+  assert.equal(options.get('theme'), 'original');
+  parent.append(wrapper);
+  mount(cm, records);
+  records.get(cm).cleanup();
+  assert.deepEqual(parent.children, [wrapper]);
+  assert.deepEqual(wrapper.children, [originalChild]);
+});
