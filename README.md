@@ -37,13 +37,19 @@
     <img src="docs/console.png" alt="Admin Console" width="80%">
 </p>
 
-<p align="center">*Консоль администратора*</p>
+<p align="center">Консоль администратора</p>
 
 <p align="center">
-    <img src="docs/modal.png" alt="Admin Console" width="80%">
+    <img src="docs/modal.png" alt="Admin Script Event Action" width="80%">
 </p>
 
 <p align="center">Модальное окно реадактирования ДПС</p>
+
+<p align="center">
+    <img src="docs/import.png" alt="Admin XML Configuration Import" width="80%">
+</p>
+
+<p align="center">Модальное окно реадактирования конфигурации импорта</p>
 
 ## 🚀 Установка
 
