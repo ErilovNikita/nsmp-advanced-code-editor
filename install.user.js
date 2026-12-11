@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Advanced Code Editor
 // @namespace    https://github.com/ErilovNikita
-// @version      1.0.3
+// @version      1.1.0
 // @author       ErilovNikita
 // @description  Продвинутый редактор кода в NSMP
 // @license      MIT
