@@ -26,7 +26,7 @@ export function createMinimap(cm: Editor, shell: HTMLElement): FeatureController
     const footer = shell.querySelector('.' + PREFIX + '-status');
     shell.style.setProperty(
       '--ide-footer-height',
-      (footer ? footer.getBoundingClientRect().height : 26) + 'px',
+      (footer ? footer.getBoundingClientRect().height : 22) + 'px',
     );
 
     const height = map.clientHeight;

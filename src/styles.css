@@ -6,21 +6,21 @@
     overflow: hidden;
     background: #fff;
     color: #303b49;
-    font: 12px -apple-system, BlinkMacSystemFont, sans-serif;
+    font: 11px -apple-system, BlinkMacSystemFont, sans-serif;
     text-align: left
 }
 
 .nsd-advanced-code-editor.CodeMirror {
     box-sizing: border-box;
-    height: calc(var(--ide-height, 360px) + var(--ide-footer-height, 26px)) !important;
-    padding-right: var(--ide-minimap-width, 104px);
-    padding-bottom: var(--ide-footer-height, 26px);
+    height: calc(var(--ide-height, 360px) + var(--ide-footer-height, 22px)) !important;
+    padding-right: var(--ide-minimap-width, 84px);
+    padding-bottom: var(--ide-footer-height, 22px);
     min-height: 180px;
     border: 0 !important;
     border-radius: 0 !important;
     background: #fff !important;
     color: #263445 !important;
-    font: 13px/1.65 "Liberation Mono", monospace !important;
+    font: 12px/1.45 "Liberation Mono", monospace !important;
     text-align: left
 }
 
@@ -31,14 +31,14 @@
 }
 
 .nsd-advanced-code-editor .CodeMirror-lines {
-    padding: 10px 0 !important
+    padding: 6px 0 !important
 }
 
-.nsd-advanced-code-editor .CodeMirror pre.CodeMirror-line,
-.nsd-advanced-code-editor .CodeMirror pre.CodeMirror-line-like {
+.nsd-advanced-code-editor.CodeMirror pre.CodeMirror-line,
+.nsd-advanced-code-editor.CodeMirror pre.CodeMirror-line-like {
     background: transparent !important;
     color: #263445;
-    padding: 0 12px !important;
+    padding: 0 8px !important;
     font: inherit !important
 }
 
@@ -49,7 +49,9 @@
 
 .nsd-advanced-code-editor .CodeMirror-linenumber {
     color: #8b97a5 !important;
-    padding: 0 12px 0 10px
+    /* Let CodeMirror measure the digits without its default minimum width. */
+    min-width: 0 !important;
+    padding: 0 3px !important
 }
 
 .nsd-advanced-code-editor .CodeMirror-cursor {
@@ -134,8 +136,8 @@
     z-index: 999;
     top: 0;
     right: 0;
-    bottom: var(--ide-footer-height, 26px);
-    width: 104px;
+    bottom: var(--ide-footer-height, 22px);
+    width: 84px;
     background: #fafbfd;
     cursor: pointer;
     touch-action: none;
@@ -180,21 +182,21 @@
 
 .nsd-advanced-code-editor-search {
     position: absolute;
-    top: 10px;
-    right: calc(var(--ide-minimap-width, 104px) + 10px);
+    top: 6px;
+    right: calc(var(--ide-minimap-width, 84px) + 6px);
     z-index: 1000;
     display: flex;
     align-items: center;
-    gap: 4px;
-    width: 410px;
-    max-width: calc(100% - var(--ide-minimap-width, 104px) - 24px);
+    gap: 3px;
+    width: 360px;
+    max-width: calc(100% - var(--ide-minimap-width, 84px) - 12px);
     box-sizing: border-box;
-    padding: 7px;
+    padding: 5px;
     background: #fff;
     border: 1px solid #dce3eb;
-    border-radius: 7px;
+    border-radius: 5px;
     box-shadow: 0 4px 18px #243b531a;
-    font: 12px -apple-system, BlinkMacSystemFont, sans-serif
+    font: 11px -apple-system, BlinkMacSystemFont, sans-serif
 }
 
 .nsd-advanced-code-editor-search[hidden] {
@@ -204,10 +206,10 @@
 .nsd-advanced-code-editor-search-field {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 5px;
     flex: 1;
     min-width: 0;
-    padding: 0 8px;
+    padding: 0 6px;
     background: #f6f8fa;
     border: 1px solid #e3e8ee;
     border-radius: 4px;
@@ -222,7 +224,7 @@
 .nsd-advanced-code-editor-search input {
     width: 100%;
     min-width: 0;
-    height: 29px;
+    height: 24px;
     padding: 0;
     border: 0 !important;
     outline: 0 !important;
@@ -237,15 +239,15 @@
     align-items: center;
     justify-content: center;
     flex: none;
-    width: 27px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     padding: 0;
     border: 0;
     border-radius: 4px;
     background: transparent;
     color: #536b83;
     cursor: pointer;
-    font: 18px sans-serif
+    font: 16px sans-serif
 }
 
 .nsd-advanced-code-editor-search button:hover:not(:disabled) {
@@ -271,7 +273,7 @@
     text-align: center;
     color: #768391;
     font-variant-numeric: tabular-nums;
-    font-size: 11px
+    font: 10px/1.4 -apple-system, BlinkMacSystemFont, sans-serif
 }
 
 .nsd-advanced-code-editor .cm-ide-search-match {
@@ -280,19 +282,20 @@
 }
 
 .nsd-advanced-code-editor .nsd-fold-gutter {
-    width: 18px
+    width: 12px
 }
 
 .nsd-advanced-code-editor-fold-toggle {
     display: block;
-    width: 18px;
-    height: 20px;
+    width: 12px;
+    height: 1.45em;
     padding: 0;
     border: 0;
     background: transparent;
     color: #8b97a5;
     cursor: pointer;
-    font: 14px/20px sans-serif;
+    font: inherit;
+    line-height: 1.45;
     text-align: center
 }
 
@@ -336,12 +339,12 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    min-height: 25px;
-    padding: 3px 10px;
+    gap: 8px;
+    min-height: 22px;
+    padding: 2px 8px;
     border-top: 1px solid #e8edf2;
     color: #768391;
-    font-size: 11px
+    font: 10px/1.4 -apple-system, BlinkMacSystemFont, sans-serif
 }
 
 .nsd-advanced-code-editor a.nsd-advanced-code-editor-credit {
