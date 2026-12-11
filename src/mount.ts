@@ -1,6 +1,7 @@
 import type { Editor } from 'codemirror';
 import { PREFIX } from './constants';
 import { node } from './dom';
+import { observeLayout } from './resize';
 import { ensureMode } from './modes/fallback-java';
 import { ensureJavaDocMode } from './modes/javadoc';
 import { createSearch } from './features/search';
@@ -114,19 +115,12 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
         minimap.refresh();
     }
 
-    const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(resizeLayout) : null;
-    if (!resize) window.addEventListener('resize', resizeLayout);
-    resizeLayout();
-    if (resize) {
-        resize.observe(shell);
-        resize.observe(status);
-    }
+    const stopResize = observeLayout(shell, status, resizeLayout);
 
     records.set(cm, {
         shell,
         cleanup(): void {
-            if (resize) resize.disconnect();
-            else window.removeEventListener('resize', resizeLayout);
+            stopResize();
 
             folding.destroy();
             minimap.destroy();
@@ -149,5 +143,4 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
         },
     });
 
-    cm.refresh();
 }
