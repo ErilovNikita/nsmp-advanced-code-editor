@@ -119,11 +119,16 @@
 }
 
 .nsd-advanced-code-editor .cm-property,
+.nsd-advanced-code-editor .cm-tag,
 .nsd-advanced-code-editor .cm-builtin {
     color: #285c95 !important
 }
 
 .nsd-advanced-code-editor .cm-ide-attribute {
+    color: #9254b5 !important
+}
+
+.nsd-advanced-code-editor .cm-attribute {
     color: #9254b5 !important
 }
 

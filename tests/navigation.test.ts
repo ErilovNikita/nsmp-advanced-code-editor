@@ -102,6 +102,29 @@ test('GWT can remove and reuse the original editor after mounting', () => {
   assert.deepEqual(parent.children, [wrapper]);
   assert.deepEqual(wrapper.children, [originalChild]);
 
+  // Configuration dialogs keep their XML mode and native tag-folding gutter,
+  // while receiving the same status bar and search UI as script editors.
+  for (const mode of ['application/xml', 'text/xml', 'xml', { name: 'xml' }]) {
+    records.delete(cm);
+    options.set('mode', mode);
+    const gutters = ['CodeMirror-linenumbers', 'CodeMirror-foldgutter'];
+    options.set('gutters', gutters);
+    mount(cm, records);
+    assert.equal(records.get(cm).shell, wrapper);
+    assert.equal(options.get('mode'), mode);
+    assert.equal(options.get('gutters'), gutters);
+    assert.equal(wrapper.children.some(child => child.className === PREFIX + '-status'), true);
+    assert.equal(wrapper.children.some(child => child.className === PREFIX + '-search'), true);
+    let prevented = false;
+    wrapper.listeners.get('keydown')!({
+      code: 'Slash', key: '/', ctrlKey: true,
+      preventDefault() { prevented = true; }, stopPropagation() {},
+    } as unknown as Event);
+    assert.equal(prevented, false);
+    records.get(cm).cleanup();
+    assert.deepEqual(wrapper.children, [originalChild]);
+  }
+
   // Audit comparisons must retain XML highlighting and the host's diff gutters.
   records.delete(cm);
   Object.assign(window, { location: { hash: '#adminLogRecord:adminLogRecord$104902' } });

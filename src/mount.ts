@@ -31,6 +31,9 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
     (['mode', 'theme', 'lineNumbers', 'lineWrapping', 'dragDrop'] as const).forEach(k => {
         options[k] = cm.getOption(k);
     });
+    const mode = options.mode;
+    const modeName = typeof mode === 'string' ? mode : (mode as { name?: string } | null)?.name;
+    const xml = modeName === 'xml' || /(?:^|\/)xml$|\+xml$/.test(modeName ?? '');
 
     // GWT owns the wrapper's parent relationship and removes it on navigation.
     // Enhance the wrapper in place so parent.removeChild(editor) remains valid.
@@ -83,8 +86,10 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
     const search = createSearch(cm, shell);
 
     const keymap = {
-        'Cmd-/': () => toggleLineComments(cm),
-        'Ctrl-/': () => toggleLineComments(cm),
+        ...(!xml ? {
+            'Cmd-/': () => toggleLineComments(cm),
+            'Ctrl-/': () => toggleLineComments(cm),
+        } : {}),
         'Cmd-F': () => search.open(),
         'Ctrl-F': () => search.open(),
     };
@@ -103,7 +108,7 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
             search.open();
             return;
         }
-        if (event.code !== 'Slash' || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.isComposing) return;
+        if (xml || event.code !== 'Slash' || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.isComposing) return;
         event.preventDefault();
         event.stopPropagation();
         toggleLineComments(cm);
@@ -120,9 +125,11 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
     dragEvents.forEach(name => shell.addEventListener(name, onDrag, true));
 
     const minimap = comparison ? null : createMinimap(cm, shell);
-    if (comparison) update();
+    // XML editors also appear in configuration dialogs. Keep the host's XML
+    // mode and tag-folding gutters instead of applying Java-only features.
+    if (comparison || xml) update();
     else setLanguage();
-    const folding = comparison ? null : createFolding(cm);
+    const folding = comparison || xml ? null : createFolding(cm);
 
     cm.on('cursorActivity', update);
     cm.on('change', update);
