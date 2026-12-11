@@ -61,7 +61,7 @@ test('GWT can remove and reuse the original editor after mounting', () => {
     getOption: (name: string) => options.get(name),
     setOption: (name: string, value: unknown) => options.set(name, value),
     getCursor: () => ({ line: 0, ch: 0 }), lineCount: () => 0,
-    firstLine: () => 0, lastLine: () => -1,
+    firstLine: () => 0, lastLine: () => -1, getLine: () => '',
     on() {}, off() {}, addKeyMap() {}, removeKeyMap() {}, refresh() {}, clearGutter() {},
     operation: (action: () => void) => action(),
   } as unknown as Parameters<typeof mount>[0];
@@ -102,8 +102,8 @@ test('GWT can remove and reuse the original editor after mounting', () => {
   assert.deepEqual(parent.children, [wrapper]);
   assert.deepEqual(wrapper.children, [originalChild]);
 
-  // Configuration dialogs keep their XML mode and native tag-folding gutter,
-  // while receiving the same status bar and search UI as script editors.
+  // Configuration dialogs receive the status bar, search and folding gutter.
+  // Without a mode registry, their original XML mode remains available.
   for (const mode of ['application/xml', 'text/xml', 'xml', { name: 'xml' }]) {
     records.delete(cm);
     options.set('mode', mode);
@@ -112,15 +112,9 @@ test('GWT can remove and reuse the original editor after mounting', () => {
     mount(cm, records);
     assert.equal(records.get(cm).shell, wrapper);
     assert.equal(options.get('mode'), mode);
-    assert.equal(options.get('gutters'), gutters);
+    assert.deepEqual(options.get('gutters'), ['CodeMirror-linenumbers', 'nsd-fold-gutter']);
     assert.equal(wrapper.children.some(child => child.className === PREFIX + '-status'), true);
     assert.equal(wrapper.children.some(child => child.className === PREFIX + '-search'), true);
-    let prevented = false;
-    wrapper.listeners.get('keydown')!({
-      code: 'Slash', key: '/', ctrlKey: true,
-      preventDefault() { prevented = true; }, stopPropagation() {},
-    } as unknown as Event);
-    assert.equal(prevented, false);
     records.get(cm).cleanup();
     assert.deepEqual(wrapper.children, [originalChild]);
   }

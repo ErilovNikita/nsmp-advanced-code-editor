@@ -1,5 +1,6 @@
 import type { Editor, Position, TextMarker, EditorConfiguration } from 'codemirror';
 import { node } from '../dom';
+import { collectXmlFoldRanges } from './xml-folding';
 import { PREFIX } from '../constants';
 import type { FeatureController } from '../types';
 
@@ -12,13 +13,17 @@ type GutterSpec = string | { className: string; style?: string };
 
 const FOLD_GUTTER = 'nsd-fold-gutter';
 
-export function collectFoldRanges(cm: Editor): Map<number, FoldRange> {
+export function collectFoldRanges(cm: Editor, xml = false): Map<number, FoldRange> {
   const stack: Array<{ line: number; ch: number }> = [];
   const ranges = new Map<number, FoldRange>();
 
   for (let line = cm.firstLine(); line <= cm.lastLine(); line++) {
     const tokens = cm.getLineTokens(line, true);
     tokens.forEach(token => {
+      if (xml && !/(?:^|\s)nsd-groovy(?:\s|$)/.test(token.type || '')) {
+        if (token.type === 'atom' && /<!\[CDATA\[|\]\]>/.test(token.string)) stack.length = 0;
+        return;
+      }
       if (/(?:^|\s)(?:string(?:-2)?|comment|meta)(?:\s|$)/.test(token.type || '')) return;
       for (let offset = 0; offset < token.string.length; offset++) {
         const ch = token.start + offset;
@@ -33,10 +38,14 @@ export function collectFoldRanges(cm: Editor): Map<number, FoldRange> {
       }
     });
   }
+  if (xml) collectXmlFoldRanges(cm).forEach((range, line) => {
+    const old = ranges.get(line);
+    if (!old || range.from.ch < old.from.ch) ranges.set(line, range);
+  });
   return ranges;
 }
 
-export function createFolding(cm: Editor): FeatureController {
+export function createFolding(cm: Editor, xml = false): FeatureController {
   const originalGutters = cm.getOption('gutters') as GutterSpec[] | undefined;
 
   const nextGutters: GutterSpec[] = (originalGutters ?? ['CodeMirror-linenumbers'])
@@ -124,7 +133,7 @@ export function createFolding(cm: Editor): FeatureController {
 
   function rebuild(): void {
     timer = 0;
-    ranges = collectFoldRanges(cm);
+    ranges = collectFoldRanges(cm, xml);
     render();
   }
 

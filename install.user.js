@@ -243,6 +243,288 @@
 			};
 		});
 	}
+	function ensureGroovyMode(CodeMirror) {
+		if (!CodeMirror?.defineMode || CodeMirror.modes?.groovy) return;
+		CodeMirror.defineMode("groovy", function(config) {
+			function words(str) {
+				var obj = {}, words = str.split(" ");
+				for (var i = 0; i < words.length; ++i) obj[words[i]] = true;
+				return obj;
+			}
+			var keywords = words("abstract as assert boolean break byte case catch char class const continue def default do double else enum extends final finally float for goto if implements import in instanceof int interface long native new package private protected public return short static strictfp super switch synchronized threadsafe throw throws trait transient try void volatile while");
+			var blockKeywords = words("catch class def do else enum finally for if interface switch trait try while");
+			var standaloneKeywords = words("return break continue");
+			var atoms = words("null true false this");
+			var curPunc;
+			function tokenBase(stream, state) {
+				var ch = stream.next();
+				if (ch == "\"" || ch == "'") return startString(ch, stream, state);
+				if (/[\[\]{}\(\),;\:\.]/.test(ch)) {
+					curPunc = ch;
+					return null;
+				}
+				if (/\d/.test(ch)) {
+					stream.eatWhile(/[\w\.]/);
+					if (stream.eat(/eE/)) {
+						stream.eat(/\+\-/);
+						stream.eatWhile(/\d/);
+					}
+					return "number";
+				}
+				if (ch == "/") {
+					if (stream.eat("*")) {
+						state.tokenize.push(tokenComment);
+						return tokenComment(stream, state);
+					}
+					if (stream.eat("/")) {
+						stream.skipToEnd();
+						return "comment";
+					}
+					if (expectExpression(state.lastToken, false)) return startString(ch, stream, state);
+				}
+				if (ch == "-" && stream.eat(">")) {
+					curPunc = "->";
+					return null;
+				}
+				if (/[+\-*&%=<>!?|\/~]/.test(ch)) {
+					stream.eatWhile(/[+\-*&%=<>|~]/);
+					return "operator";
+				}
+				stream.eatWhile(/[\w\$_]/);
+				if (ch == "@") {
+					stream.eatWhile(/[\w\$_\.]/);
+					return "meta";
+				}
+				if (state.lastToken == ".") return "property";
+				if (stream.eat(":")) {
+					curPunc = "proplabel";
+					return "property";
+				}
+				var cur = stream.current();
+				if (atoms.propertyIsEnumerable(cur)) return "atom";
+				if (keywords.propertyIsEnumerable(cur)) {
+					if (blockKeywords.propertyIsEnumerable(cur)) curPunc = "newstatement";
+					else if (standaloneKeywords.propertyIsEnumerable(cur)) curPunc = "standalone";
+					return "keyword";
+				}
+				return "variable";
+			}
+			tokenBase.isBase = true;
+			function startString(quote, stream, state) {
+				var tripleQuoted = false;
+				if (quote != "/" && stream.eat(quote)) {
+					if (stream.eat(quote)) tripleQuoted = true;
+					else return "string";
+				}
+				function t(stream, state) {
+					var escaped = false, next, end = !tripleQuoted;
+					while ((next = stream.next()) != null) {
+						if (next == quote && !escaped) {
+							if (!tripleQuoted) break;
+							if (stream.match(quote + quote)) {
+								end = true;
+								break;
+							}
+						}
+						if (quote == "\"" && next == "$" && !escaped) {
+							if (stream.eat("{")) {
+								state.tokenize.push(tokenBaseUntilBrace());
+								return "string";
+							} else if (stream.match(/^\w/, false)) {
+								state.tokenize.push(tokenVariableDeref);
+								return "string";
+							}
+						}
+						escaped = !escaped && next == "\\";
+					}
+					if (end) state.tokenize.pop();
+					return "string";
+				}
+				state.tokenize.push(t);
+				return t(stream, state);
+			}
+			function tokenBaseUntilBrace() {
+				var depth = 1;
+				function t(stream, state) {
+					if (stream.peek() == "}") {
+						depth--;
+						if (depth == 0) {
+							state.tokenize.pop();
+							return state.tokenize[state.tokenize.length - 1](stream, state);
+						}
+					} else if (stream.peek() == "{") depth++;
+					return tokenBase(stream, state);
+				}
+				t.isBase = true;
+				return t;
+			}
+			function tokenVariableDeref(stream, state) {
+				var next = stream.match(/^(\.|[\w\$_]+)/);
+				if (!next || !stream.match(next[0] == "." ? /^[\w$_]/ : /^\./)) state.tokenize.pop();
+				if (!next) return state.tokenize[state.tokenize.length - 1](stream, state);
+				return next[0] == "." ? null : "variable";
+			}
+			function tokenComment(stream, state) {
+				var maybeEnd = false, ch;
+				while (ch = stream.next()) {
+					if (ch == "/" && maybeEnd) {
+						state.tokenize.pop();
+						break;
+					}
+					maybeEnd = ch == "*";
+				}
+				return "comment";
+			}
+			function expectExpression(last, newline) {
+				return !last || last == "operator" || last == "->" || /[\.\[\{\(,;:]/.test(last) || last == "newstatement" || last == "keyword" || last == "proplabel" || last == "standalone" && !newline;
+			}
+			function Context(indented, column, type, align, prev) {
+				this.indented = indented;
+				this.column = column;
+				this.type = type;
+				this.align = align;
+				this.prev = prev;
+			}
+			function pushContext(state, col, type) {
+				return state.context = new Context(state.indented, col, type, null, state.context);
+			}
+			function popContext(state) {
+				var t = state.context.type;
+				if (t == ")" || t == "]" || t == "}") state.indented = state.context.indented;
+				return state.context = state.context.prev;
+			}
+			return {
+				startState: function(basecolumn) {
+					return {
+						tokenize: [tokenBase],
+						context: new Context((basecolumn || 0) - config.indentUnit, 0, "top", false),
+						indented: 0,
+						startOfLine: true,
+						lastToken: null
+					};
+				},
+				token: function(stream, state) {
+					var ctx = state.context;
+					if (stream.sol()) {
+						if (ctx.align == null) ctx.align = false;
+						state.indented = stream.indentation();
+						state.startOfLine = true;
+						if (ctx.type == "statement" && !expectExpression(state.lastToken, true)) {
+							popContext(state);
+							ctx = state.context;
+						}
+					}
+					if (stream.eatSpace()) return null;
+					curPunc = null;
+					var style = state.tokenize[state.tokenize.length - 1](stream, state);
+					if (style == "comment") return style;
+					if (ctx.align == null) ctx.align = true;
+					if ((curPunc == ";" || curPunc == ":") && ctx.type == "statement") popContext(state);
+					else if (curPunc == "->" && ctx.type == "statement" && ctx.prev.type == "}") {
+						popContext(state);
+						state.context.align = false;
+					} else if (curPunc == "{") pushContext(state, stream.column(), "}");
+					else if (curPunc == "[") pushContext(state, stream.column(), "]");
+					else if (curPunc == "(") pushContext(state, stream.column(), ")");
+					else if (curPunc == "}") {
+						while (ctx.type == "statement") ctx = popContext(state);
+						if (ctx.type == "}") ctx = popContext(state);
+						while (ctx.type == "statement") ctx = popContext(state);
+					} else if (curPunc == ctx.type) popContext(state);
+					else if (ctx.type == "}" || ctx.type == "top" || ctx.type == "statement" && curPunc == "newstatement") pushContext(state, stream.column(), "statement");
+					state.startOfLine = false;
+					state.lastToken = curPunc || style;
+					return style;
+				},
+				indent: function(state, textAfter) {
+					if (!state.tokenize[state.tokenize.length - 1].isBase) return CodeMirror.Pass;
+					var firstChar = textAfter && textAfter.charAt(0), ctx = state.context;
+					if (ctx.type == "statement" && !expectExpression(state.lastToken, true)) ctx = ctx.prev;
+					var closing = firstChar == ctx.type;
+					if (ctx.type == "statement") return ctx.indented + (firstChar == "{" ? 0 : config.indentUnit);
+					else if (ctx.align) return ctx.column + (closing ? 0 : 1);
+					else return ctx.indented + (closing ? 0 : config.indentUnit);
+				},
+				electricChars: "{}",
+				closeBrackets: { triples: "'\"" },
+				fold: "brace",
+				blockCommentStart: "/*",
+				blockCommentEnd: "*/",
+				lineComment: "//"
+			};
+		});
+		CodeMirror.defineMIME("text/x-groovy", "groovy");
+	}
+	function ensureXmlGroovyMode(CM) {
+		if (!CM?.defineMode || !CM.getMode || !CM.startState || !CM.copyState || !CM.modes?.xml || CM.modes["nsd-xml-groovy"]) return;
+		CM.defineMode("nsd-xml-groovy", (config) => {
+			const xml = CM.getMode(config, "application/xml");
+			const groovy = CM.getMode(config, "groovy");
+			return {
+				startState() {
+					return {
+						xml: CM.startState(xml),
+						groovy: CM.startState(groovy),
+						cdata: false
+					};
+				},
+				copyState(state) {
+					return {
+						xml: CM.copyState(xml, state.xml),
+						groovy: CM.copyState(groovy, state.groovy),
+						cdata: state.cdata
+					};
+				},
+				token(stream, state) {
+					if (state.cdata && stream.match("]]>", false)) {
+						state.cdata = false;
+						return xml.token(stream, state.xml);
+					}
+					if (state.cdata) {
+						const end = stream.string.indexOf("]]>", stream.pos);
+						const original = stream.string;
+						if (end >= 0) stream.string = original.slice(0, end);
+						try {
+							const style = groovy.token(stream, state.groovy);
+							return (style ? style + " " : "") + "nsd-groovy";
+						} finally {
+							stream.string = original;
+						}
+					}
+					const opening = stream.match("<![CDATA[", false);
+					const original = stream.string;
+					if (opening) stream.string = original.slice(0, stream.pos + 9);
+					let style;
+					try {
+						style = xml.token(stream, state.xml);
+					} finally {
+						stream.string = original;
+					}
+					if (opening && style === "atom") {
+						state.cdata = true;
+						state.groovy = CM.startState(groovy);
+					}
+					return style;
+				},
+				blankLine(state) {
+					(state.cdata ? groovy : xml).blankLine?.(state.cdata ? state.groovy : state.xml);
+				},
+				indent(state, text, line) {
+					return (state.cdata ? groovy : xml).indent?.(state.cdata ? state.groovy : state.xml, text, line) ?? 0;
+				},
+				innerMode(state) {
+					return state.cdata ? {
+						mode: groovy,
+						state: state.groovy
+					} : {
+						mode: xml,
+						state: state.xml
+					};
+				},
+				electricChars: "/>"
+			};
+		});
+	}
 	function createSearch(cm, shell) {
 		const panel = node("div", PREFIX + "-search");
 		panel.hidden = true;
@@ -471,11 +753,69 @@
 			}
 		};
 	}
+	function collectXmlFoldRanges(cm) {
+		const lines = [];
+		const offsets = [];
+		let length = 0;
+		for (let line = cm.firstLine(); line <= cm.lastLine(); line++) {
+			offsets.push(length);
+			const text = cm.getLine(line);
+			lines.push(text);
+			length += text.length + 1;
+		}
+		const source = lines.join("\n");
+		function position(offset) {
+			let low = 0, high = offsets.length;
+			while (low + 1 < high) {
+				const middle = low + high >>> 1;
+				if (offsets[middle] <= offset) low = middle;
+				else high = middle;
+			}
+			return {
+				line: low + cm.firstLine(),
+				ch: offset - offsets[low]
+			};
+		}
+		const ranges = new Map();
+		const stack = [];
+		function add(from, to) {
+			const range = {
+				from: position(from),
+				to: position(to)
+			};
+			const old = ranges.get(range.from.line);
+			if (range.to.line > range.from.line && (!old || old.from.ch > range.from.ch)) ranges.set(range.from.line, range);
+		}
+		for (const match of source.matchAll(/<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<\?[\s\S]*?(?:\?>|$)|<!DOCTYPE(?:[^>"'\[]|"[^"]*"|'[^']*'|\[[\s\S]*?\])*?>|<\/?([\w:.-]+)(?:[^<>"']|"[^"]*"|'[^']*')*>/g)) {
+			const text = match[0], start = match.index;
+			if (text.startsWith("<![CDATA[")) {
+				if (text.endsWith("]]>")) add(start + 9, start + text.length - 3);
+			} else if (text.startsWith("<!--")) {
+				if (text.endsWith("-->")) add(start + 4, start + text.length - 3);
+			} else if (match[1]) {
+				if (text.startsWith("</")) {
+					const top = stack[stack.length - 1];
+					if (top?.name === match[1]) {
+						stack.pop();
+						add(top.end, start);
+					} else stack.length = 0;
+				} else if (!/\/\s*>$/.test(text)) stack.push({
+					name: match[1],
+					end: start + text.length
+				});
+			}
+		}
+		return ranges;
+	}
 	var FOLD_GUTTER = "nsd-fold-gutter";
-	function collectFoldRanges(cm) {
+	function collectFoldRanges(cm, xml = false) {
 		const stack = [];
 		const ranges = new Map();
 		for (let line = cm.firstLine(); line <= cm.lastLine(); line++) cm.getLineTokens(line, true).forEach((token) => {
+			if (xml && !/(?:^|\s)nsd-groovy(?:\s|$)/.test(token.type || "")) {
+				if (token.type === "atom" && /<!\[CDATA\[|\]\]>/.test(token.string)) stack.length = 0;
+				return;
+			}
 			if (/(?:^|\s)(?:string(?:-2)?|comment|meta)(?:\s|$)/.test(token.type || "")) return;
 			for (let offset = 0; offset < token.string.length; offset++) {
 				const ch = token.start + offset;
@@ -498,9 +838,13 @@
 				}
 			}
 		});
+		if (xml) collectXmlFoldRanges(cm).forEach((range, line) => {
+			const old = ranges.get(line);
+			if (!old || range.from.ch < old.from.ch) ranges.set(line, range);
+		});
 		return ranges;
 	}
-	function createFolding(cm) {
+	function createFolding(cm, xml = false) {
 		const originalGutters = cm.getOption("gutters");
 		const nextGutters = (originalGutters ?? ["CodeMirror-linenumbers"]).filter((name) => typeof name === "string" ? name !== "CodeMirror-foldgutter" && name !== FOLD_GUTTER : name.className !== FOLD_GUTTER).concat(FOLD_GUTTER);
 		cm.setOption("gutters", nextGutters);
@@ -574,7 +918,7 @@
 		}
 		function rebuild() {
 			timer = 0;
-			ranges = collectFoldRanges(cm);
+			ranges = collectFoldRanges(cm, xml);
 			render();
 		}
 		function change() {
@@ -598,7 +942,7 @@
 			cm.setOption("gutters", originalGutters ?? ["CodeMirror-linenumbers"]);
 		} };
 	}
-	function toggleLineComments(cm) {
+	function toggleLineComments(cm, xml = false) {
 		if (cm.getOption("readOnly")) return;
 		const lines = new Set();
 		cm.listSelections().forEach((range) => {
@@ -607,8 +951,13 @@
 			const last = to.line > from.line && to.ch === 0 ? to.line - 1 : to.line;
 			for (let line = from.line; line <= last; line++) lines.add(line);
 		});
+		const selectedLines = Array.from(lines).sort((a, b) => a - b);
 		const targets = Array.from(lines).sort((a, b) => a - b).filter((line) => /\S/.test(cm.getLine(line)));
 		if (!targets.length) return;
+		if (xml && !targets.every((line) => cm.getLineTokens(line, true).filter((token) => token.string.trim()).every((token) => /(?:^|\s)nsd-groovy(?:\s|$)/.test(token.type || "")))) {
+			toggleXmlComments(cm, selectedLines);
+			return;
+		}
 		const uncomment = targets.every((line) => /^\s*\/\//.test(cm.getLine(line)));
 		cm.operation(() => {
 			targets.forEach((line) => {
@@ -630,6 +979,49 @@
 			});
 		});
 	}
+	function toggleXmlComments(cm, lines) {
+		const groups = [];
+		lines.forEach((line) => {
+			const group = groups[groups.length - 1];
+			if (group && line === group[group.length - 1] + 1) group.push(line);
+			else groups.push([line]);
+		});
+		const edits = groups.map((group) => {
+			const nonempty = group.filter((line) => /\S/.test(cm.getLine(line)));
+			if (!nonempty.length) return null;
+			const first = nonempty[0], last = nonempty[nonempty.length - 1];
+			const from = {
+				line: first,
+				ch: cm.getLine(first).search(/\S/)
+			};
+			const to = {
+				line: last,
+				ch: cm.getLine(last).trimEnd().length
+			};
+			const text = cm.getRange(from, to);
+			if (text.startsWith("<!--") && text.endsWith("-->")) {
+				const inner = text.slice(4, -3);
+				if (inner.includes("<!--") || inner.includes("-->")) return null;
+				return {
+					from,
+					to,
+					text: inner.replace(/^ /, "").replace(/ $/, "")
+				};
+			}
+			if (text.includes("--") || group.some((line) => cm.getLineTokens(line, true).some((token) => /(?:^|\s)comment(?:\s|$)/.test(token.type || "")))) return null;
+			return {
+				from,
+				to,
+				text: "<!-- " + text + " -->"
+			};
+		});
+		if (edits.some((edit) => !edit)) return;
+		cm.operation(() => {
+			edits.reverse().forEach((edit) => {
+				if (edit) cm.replaceRange(edit.text, edit.from, edit.to, "+comment");
+			});
+		});
+	}
 	function mount(cm, records) {
 		if (records.has(cm) || !cm.getWrapperElement || !cm.on || !cm.off) return;
 		const editor = cm.getWrapperElement();
@@ -638,6 +1030,8 @@
 		const CM = window.CodeMirror || (cm.constructor ?? void 0);
 		ensureMode(CM);
 		ensureJavaDocMode(CM);
+		ensureGroovyMode(CM);
+		ensureXmlGroovyMode(CM);
 		const options = {};
 		[
 			"mode",
@@ -692,10 +1086,8 @@
 		cm.setOption("dragDrop", false);
 		const search = createSearch(cm, shell);
 		const keymap = {
-			...!xml ? {
-				"Cmd-/": () => toggleLineComments(cm),
-				"Ctrl-/": () => toggleLineComments(cm)
-			} : {},
+			"Cmd-/": () => toggleLineComments(cm, xml),
+			"Ctrl-/": () => toggleLineComments(cm, xml),
 			"Cmd-F": () => search.open(),
 			"Ctrl-F": () => search.open()
 		};
@@ -707,10 +1099,10 @@
 				search.open();
 				return;
 			}
-			if (xml || event.code !== "Slash" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.isComposing) return;
+			if (event.code !== "Slash" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.isComposing) return;
 			event.preventDefault();
 			event.stopPropagation();
-			toggleLineComments(cm);
+			toggleLineComments(cm, xml);
 		};
 		shell.addEventListener("keydown", onKey, true);
 		const onDrag = (event) => {
@@ -726,9 +1118,10 @@
 		];
 		dragEvents.forEach((name) => shell.addEventListener(name, onDrag, true));
 		const minimap = comparison ? null : createMinimap(cm, shell);
+		if (xml && !comparison && CM?.modes?.["nsd-xml-groovy"]) cm.setOption("mode", "nsd-xml-groovy");
 		if (comparison || xml) update();
 		else setLanguage();
-		const folding = comparison || xml ? null : createFolding(cm);
+		const folding = comparison ? null : createFolding(cm, xml);
 		cm.on("cursorActivity", update);
 		cm.on("change", update);
 		function resizeLayout() {

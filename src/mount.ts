@@ -5,6 +5,8 @@ import { node } from './dom';
 import { observeLayout } from './resize';
 import { ensureMode } from './modes/fallback-java';
 import { ensureJavaDocMode } from './modes/javadoc';
+import { ensureGroovyMode } from './modes/groovy';
+import { ensureXmlGroovyMode } from './modes/xml-groovy';
 import { createSearch } from './features/search';
 import { createMinimap } from './features/minimap';
 import { createFolding } from './features/folding';
@@ -26,6 +28,8 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
 
     ensureMode(CM);
     ensureJavaDocMode(CM);
+    ensureGroovyMode(CM);
+    ensureXmlGroovyMode(CM);
 
     const options: EditorOptions = {};
     (['mode', 'theme', 'lineNumbers', 'lineWrapping', 'dragDrop'] as const).forEach(k => {
@@ -86,10 +90,8 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
     const search = createSearch(cm, shell);
 
     const keymap = {
-        ...(!xml ? {
-            'Cmd-/': () => toggleLineComments(cm),
-            'Ctrl-/': () => toggleLineComments(cm),
-        } : {}),
+        'Cmd-/': () => toggleLineComments(cm, xml),
+        'Ctrl-/': () => toggleLineComments(cm, xml),
         'Cmd-F': () => search.open(),
         'Ctrl-F': () => search.open(),
     };
@@ -108,10 +110,10 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
             search.open();
             return;
         }
-        if (xml || event.code !== 'Slash' || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.isComposing) return;
+        if (event.code !== 'Slash' || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.isComposing) return;
         event.preventDefault();
         event.stopPropagation();
-        toggleLineComments(cm);
+        toggleLineComments(cm, xml);
     };
     shell.addEventListener('keydown', onKey, true);
 
@@ -125,11 +127,10 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
     dragEvents.forEach(name => shell.addEventListener(name, onDrag, true));
 
     const minimap = comparison ? null : createMinimap(cm, shell);
-    // XML editors also appear in configuration dialogs. Keep the host's XML
-    // mode and tag-folding gutters instead of applying Java-only features.
+    if (xml && !comparison && CM?.modes?.['nsd-xml-groovy']) cm.setOption('mode', 'nsd-xml-groovy');
     if (comparison || xml) update();
     else setLanguage();
-    const folding = comparison || xml ? null : createFolding(cm);
+    const folding = comparison ? null : createFolding(cm, xml);
 
     cm.on('cursorActivity', update);
     cm.on('change', update);
