@@ -25,7 +25,7 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
     ensureJavaDocMode(CM);
 
     const options: EditorOptions = {};
-    (['mode', 'theme', 'lineNumbers', 'lineWrapping'] as const).forEach(k => {
+    (['mode', 'theme', 'lineNumbers', 'lineWrapping', 'dragDrop'] as const).forEach(k => {
         options[k] = cm.getOption(k);
     });
 
@@ -72,6 +72,9 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
 
     cm.setOption('lineNumbers', true);
     cm.setOption('theme', 'default');
+    // The host may reject edits without setting CodeMirror's readOnly option.
+    // Disable text dragging at its source, before mousedown starts a move.
+    cm.setOption('dragDrop', false);
 
     const search = createSearch(cm, shell);
 
@@ -103,6 +106,15 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
     };
     shell.addEventListener('keydown', onKey, true);
 
+    // Also suppress native browser dragging and incoming drops.
+    const onDrag = (event: DragEvent): void => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+    };
+    const dragEvents = ['dragstart', 'dragenter', 'dragover', 'drop'] as const;
+    dragEvents.forEach(name => shell.addEventListener(name, onDrag, true));
+
     const minimap = createMinimap(cm, shell);
     setLanguage();
     const folding = createFolding(cm);
@@ -128,6 +140,7 @@ export function mount(cm: Editor, records: Map<Editor, MountRecord>): void {
             search.destroy();
             cm.removeKeyMap(keymap);
             shell.removeEventListener('keydown', onKey, true);
+            dragEvents.forEach(name => shell.removeEventListener(name, onDrag, true));
 
             cm.off('cursorActivity', update);
             cm.off('change', update);

@@ -32,8 +32,11 @@ class Element {
   setAttribute(name: string, value: string) { this.attributes.set(name, value); }
   removeAttribute(name: string) { this.attributes.delete(name); }
   getBoundingClientRect() { return { height: 360, width: 800 }; }
-  addEventListener() {}
-  removeEventListener() {}
+  listeners = new Map<string, EventListener>();
+  addEventListener(name: string, listener: EventListener) { this.listeners.set(name, listener); }
+  removeEventListener(name: string, listener: EventListener) {
+    if (this.listeners.get(name) === listener) this.listeners.delete(name);
+  }
   getContext() { return null; }
 }
 const root = new Element();
@@ -52,7 +55,7 @@ test('GWT can remove and reuse the original editor after mounting', () => {
   parent.append(wrapper);
   wrapper.append(originalChild);
   wrapper.setAttribute('style', 'height: 360px');
-  const options = new Map<string, unknown>([['theme', 'original'], ['lineNumbers', false]]);
+  const options = new Map<string, unknown>([['theme', 'original'], ['lineNumbers', false], ['dragDrop', true]]);
   const cm = {
     getWrapperElement: () => wrapper,
     getOption: (name: string) => options.get(name),
@@ -64,14 +67,35 @@ test('GWT can remove and reuse the original editor after mounting', () => {
   } as unknown as Parameters<typeof mount>[0];
   const records = new Map();
   mount(cm, records);
+  assert.equal(options.get('dragDrop'), false);
+  for (const readOnly of [true, false, 'nocursor', false]) {
+    options.set('readOnly', readOnly);
+    for (const name of ['dragstart', 'dragenter', 'dragover', 'drop']) {
+      let prevented = false;
+      let stopped = false;
+      const dataTransfer = { dropEffect: 'move' };
+      wrapper.listeners.get(name)!({
+        preventDefault() { prevented = true; },
+        stopImmediatePropagation() { stopped = true; },
+        dataTransfer,
+      } as unknown as Event);
+      assert.equal(prevented, true, name);
+      assert.equal(stopped, true, name);
+      assert.equal(dataTransfer.dropEffect, 'none', name);
+    }
+  }
   assert.equal(wrapper.parentNode, parent);
   assert.deepEqual(parent.children, [wrapper]);
   assert.doesNotThrow(() => parent.removeChild(wrapper));
   records.get(cm).cleanup();
+  for (const name of ['dragstart', 'dragenter', 'dragover', 'drop']) {
+    assert.equal(wrapper.listeners.has(name), false);
+  }
   records.delete(cm);
   assert.deepEqual(wrapper.children, [originalChild]);
   assert.equal(wrapper.getAttribute('style'), 'height: 360px');
   assert.equal(options.get('theme'), 'original');
+  assert.equal(options.get('dragDrop'), true);
   parent.append(wrapper);
   mount(cm, records);
   records.get(cm).cleanup();
