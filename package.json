@@ -2,7 +2,7 @@
   "name": "nsmp-advanced-code-editor",
   "private": true,
   "type": "module",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "",
   "scripts": {
     "typecheck": "tsc --noEmit",
